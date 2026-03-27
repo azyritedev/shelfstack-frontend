@@ -34,6 +34,7 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
+// Toggle dark/light mode with hotkey
 function ThemeHotkey() {
   const { resolvedTheme, setTheme } = useTheme()
 
