@@ -1,6 +1,42 @@
 "use client"
 
 export function apiUrl(path: string) {
-    let url = new URL(`/api${path}`, process.env.NEXT_PUBLIC_API_BASE_URL)
-    return url
+    const apiUrl = new URL(`/api${path}`, process.env.NEXT_PUBLIC_API_BASE_URL);
+    // override to CORS proxy during development
+    if (process.env.NODE_ENV === "development") {
+        return new URL(`/api/?url=${apiUrl}`, "http://localhost:3000")
+    }
+    return apiUrl
+}
+
+export type ApiError = {
+    res: Response,
+    body: { [k: string]: string }
+}
+
+export async function apiResponse<T>(res: Response): Promise<T> {
+    let json = await res.json();
+    if (res.ok) return camelize(json) as T; // force arbitrary object to be typed T
+    else throw { res, body: json }; // for error processing 
+}
+
+/**
+ * Convert a kebab-case or snake_cased string into camelCase
+ * @param str String to convert
+ * @returns camelCased string
+ */
+function toCamelStr(str: string) {
+    return str.replace(/([_-][a-z])/gi, ($1: string) => {
+        return $1.toUpperCase().replace('-', '').replace('_', '');
+    });
+}
+
+function camelize<T extends {}>(obj: T): { [k: string]: any } {
+    return Object.fromEntries(
+        Object.entries(obj).map(([k, v]) => [
+            toCamelStr(k), // camelCase key
+            Array.isArray(v) ? v.map((e) => camelize(e)) :
+                typeof v === "object" && v !== null ? camelize(v) : v
+        ])
+    )
 }
