@@ -1,3 +1,3 @@
 export default function AdminHomePage() {
-    return <div></div>
+  return <div></div>
 }

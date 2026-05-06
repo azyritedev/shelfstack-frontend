@@ -5,7 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import QueryClientWrapper from "@/components/providers/QueryClientWrapper"
 import { Toaster } from "@/components/ui/sonner"
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
 
@@ -35,7 +35,7 @@ export default function RootLayout({
           <QueryClientWrapper>
             <div className="flex min-h-svh flex-col">{children}</div>
             <Toaster />
-            <ReactQueryDevtools initialIsOpen={false}/>
+            <ReactQueryDevtools initialIsOpen={false} />
           </QueryClientWrapper>
         </ThemeProvider>
       </body>
