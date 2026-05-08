@@ -29,14 +29,14 @@ export default function LoginForm() {
   const queryClient = useQueryClient()
 
   const loginMutation = useMutation({
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["whoami"] }),
+    onSettled: () => queryClient.refetchQueries({ queryKey: ["whoami"] }),
     mutationFn: (creds: z.infer<typeof formSchema>) =>
       fetch(apiUrl("/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(creds),
-      }),
+      }).then(apiResponse),
   })
 
   const whoamiQuery = useQuery({
@@ -69,14 +69,16 @@ export default function LoginForm() {
   useEffect(() => {
     if (whoamiQuery.status !== "success") return
     toast.success(`Logged in as ${whoamiQuery.data.firstName}!`)
-    switch (whoamiQuery.data.role) {
-      case MemberRole.Librarian:
-      case MemberRole.Administrator:
-        redirect("/admin")
+    setTimeout(() => { // delay to avoid firefox popup
+      switch (whoamiQuery.data.role) {
+        case MemberRole.Librarian:
+        case MemberRole.Administrator:
+          redirect("/admin")
 
-      default:
-        redirect("/")
-    }
+        default:
+          redirect("/")
+      }
+    }, 500)
   }, [whoamiQuery.status])
 
   return (
@@ -146,7 +148,11 @@ export default function LoginForm() {
             }}
           />
           <Field>
-            <Button type="submit" size="lg" disabled={loginMutation.isPending}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={loginMutation.isPending || loginMutation.isSuccess}
+            >
               {loginMutation.isPending && <Spinner data-icon="inline-start" />}
               Login
             </Button>

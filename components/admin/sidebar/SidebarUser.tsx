@@ -1,52 +1,91 @@
 "use client"
 
+import { useAuth } from "@/components/providers/AuthProvider"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { apiUrl, apiResponse, ApiError } from "@/lib/api"
 import { Member } from "@/lib/domain/auth"
-import { useQuery } from "@tanstack/react-query"
+import { ChevronsUpDown, LogOut } from "lucide-react"
 import { redirect } from "next/navigation"
 import { useEffect } from "react"
-import { toast } from "sonner"
+
+function UserBlock({ member }: { member?: Member }) {
+  return (
+    <>
+      <Avatar className="h-8 w-8">
+        <AvatarFallback>
+          {member?.firstName[0]}
+          {member?.lastName[0]}
+        </AvatarFallback>
+      </Avatar>
+      <div className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">
+          {member?.firstName} {member?.lastName}
+        </span>
+        <span className="truncate text-xs">{member?.id}</span>
+      </div>
+    </>
+  )
+}
 
 export default function SidebarUser() {
-  const whoamiQuery = useQuery({
-    queryKey: ["whoami"],
-    queryFn: () => fetch(apiUrl("/auth/whoami")).then(apiResponse<Member>),
-    retry: (failureCount, error: ApiError) => {
-      if (failureCount >= 3 || error.res.status === 401) return false
-      return true
-    },
-  })
+  const auth = useAuth()
+
+  if (!auth) redirect("/login")
 
   useEffect(() => {
-    if (whoamiQuery.status === "error") {
-      toast.error(whoamiQuery.error.body.title)
-      redirect("/login")
-    }
-  }, [whoamiQuery.error, whoamiQuery.status])
+    if (!auth) redirect("/login")
+  }, [auth])
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton size="lg">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback>
-              {whoamiQuery.data?.firstName[0]}
-              {whoamiQuery.data?.lastName[0]}
-            </AvatarFallback>
-          </Avatar>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">
-              {whoamiQuery.data?.firstName} {whoamiQuery.data?.lastName}
-            </span>
-            <span className="truncate text-xs">{whoamiQuery.data?.id}</span>
-          </div>
-        </SidebarMenuButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" disabled={"status" in auth}>
+              <UserBlock member={"member" in auth ? auth.member : undefined} />
+              <ChevronsUpDown className="ml-auto size-4" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            align="end"
+            sideOffset={4}
+          >
+            <DropdownMenuLabel className="p-0 font-normal">
+              <div className="flex items-center gap-2 p-2 text-left text-sm">
+                <UserBlock
+                  member={"member" in auth ? auth.member : undefined}
+                />
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup></DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            {"member" in auth && (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => auth.logOut()}
+              >
+                <LogOut />
+                Log Out
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
   )

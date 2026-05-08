@@ -1,21 +1,19 @@
-import Link from "next/link";
-import { Button } from "../ui/button";
-import Logo from "./Logo";
+import Link from "next/link"
+import Logo from "./Logo"
+import LoginButton from "./LoginButton"
 
 export default function Navigation() {
-    return <nav className="px-8 py-4 border-b flex items-center">
-        <div>
-            <Link href="/">
-                <Logo />
-                <span className="font-bold text-lg">Shelfstack</span>
-            </Link>
-        </div>
-        <div className="ml-auto">
-            <Button asChild>
-                <Link href="/login">
-                    Log In
-                </Link>
-            </Button>
-        </div>
+  return (
+    <nav className="flex items-center border-b px-8 py-4">
+      <div>
+        <Link href="/">
+          <Logo />
+          <span className="text-lg font-bold">Shelfstack</span>
+        </Link>
+      </div>
+      <div className="ml-auto">
+        <LoginButton />
+      </div>
     </nav>
+  )
 }
