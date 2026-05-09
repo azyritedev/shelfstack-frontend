@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useAuth } from "../providers/AuthProvider"
+import { AuthStatus, useAuth } from "@/hooks/auth"
 import { Button } from "../ui/button"
 import {
   DropdownMenu,
@@ -13,50 +13,37 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu"
 import { Avatar, AvatarFallback } from "../ui/avatar"
-import { useMutation } from "@tanstack/react-query"
-import { apiUrl } from "@/lib/api"
 import { LogOut } from "lucide-react"
 import { Spinner } from "../ui/spinner"
 
 export default function LoginButton() {
-  const logOutMutation = useMutation({
-    mutationFn: () => fetch(apiUrl("/auth/logout")),
-  })
-
   const auth = useAuth()
 
-  if (!auth || "status" in auth)
-    return (
-      <Button asChild disabled={auth !== null && "status" in auth}>
-        <Link href="/login">
-          {auth !== null && "status" in auth && <Spinner />} Log In
-        </Link>
-      </Button>
-    )
+  console.log(auth)
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {!auth || "status" in auth ? (
-          <Button asChild disabled={auth !== null && "status" in auth}>
+      <DropdownMenuTrigger asChild disabled={auth.state.status !== AuthStatus.Authenticated}>
+        {auth.state.status !== AuthStatus.Authenticated ? (
+          <Button asChild disabled={auth.state.status === AuthStatus.Loading}>
             <Link href="/login">
-              {auth !== null && "status" in auth && <Spinner />} Log In
+              {auth.state.status === AuthStatus.Loading && <Spinner />} Log In
             </Link>
           </Button>
         ) : (
           <Button variant="ghost" size="lg">
             <Avatar className="h-7 w-7">
               <AvatarFallback>
-                {auth.member.firstName[0]}
-                {auth.member.lastName[0]}
+                {auth.state.member.firstName[0]}
+                {auth.state.member.lastName[0]}
               </AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-xs leading-tight">
               <span className="truncate font-medium">
-                {auth.member.firstName} {auth.member.lastName}
+                {auth.state.member.firstName} {auth.state.member.lastName}
               </span>
               <span className="truncate text-xs font-normal">
-                {auth.member.id}
+                {auth.state.member.id}
               </span>
             </div>
           </Button>
@@ -66,14 +53,15 @@ export default function LoginButton() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
         </DropdownMenuGroup>
-        {auth.member.role !== "Patron" && (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Library Management</DropdownMenuLabel>
-            <DropdownMenuItem asChild>
-              <Link href="/admin">Management Interface</Link>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        )}
+        {auth.state.status === AuthStatus.Authenticated &&
+          auth.state.member.role !== "Patron" && (
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Library Management</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <Link href="/admin">Management Interface</Link>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          )}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem variant="destructive" onClick={() => auth.logOut()}>

@@ -1,8 +1,7 @@
 "use client"
 
-import { useAuth } from "@/components/providers/AuthProvider"
+import { AuthState, AuthStatus, useAuth } from "@/hooks/auth"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,25 +16,38 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { Member } from "@/lib/domain/auth"
 import { ChevronsUpDown, LogOut } from "lucide-react"
 import { redirect } from "next/navigation"
-import { useEffect } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
 
-function UserBlock({ member }: { member?: Member }) {
+function UserBlock({ state }: { state: AuthState }) {
+  if (state.status !== AuthStatus.Authenticated) {
+    // Return skeleton. Redirect to /login is the responsibility of the
+    // parent element here.
+    return (
+      <>
+        <Skeleton className="h-8 w-8 rounded-full" />
+        <div className="grid flex-1 gap-1.5 text-left text-sm leading-tight">
+          <Skeleton className="h-3 w-12" />
+          <Skeleton className="h-2.5 w-24" />
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <Avatar className="h-8 w-8">
         <AvatarFallback>
-          {member?.firstName[0]}
-          {member?.lastName[0]}
+          {state.member.firstName[0]}
+          {state.member.lastName[0]}
         </AvatarFallback>
       </Avatar>
       <div className="grid flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium">
-          {member?.firstName} {member?.lastName}
+          {state.member.firstName} {state.member.lastName}
         </span>
-        <span className="truncate text-xs">{member?.id}</span>
+        <span className="truncate text-xs">{state.member.id}</span>
       </div>
     </>
   )
@@ -44,19 +56,15 @@ function UserBlock({ member }: { member?: Member }) {
 export default function SidebarUser() {
   const auth = useAuth()
 
-  if (!auth) redirect("/login")
-
-  useEffect(() => {
-    if (!auth) redirect("/login")
-  }, [auth])
+  if (auth.state.status === AuthStatus.Unauthenticated) redirect("/login")
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg" disabled={"status" in auth}>
-              <UserBlock member={"member" in auth ? auth.member : undefined} />
+            <SidebarMenuButton size="lg" disabled={auth.state.status !== AuthStatus.Authenticated}>
+              <UserBlock state={auth.state} />
               <ChevronsUpDown className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
@@ -67,23 +75,19 @@ export default function SidebarUser() {
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 p-2 text-left text-sm">
-                <UserBlock
-                  member={"member" in auth ? auth.member : undefined}
-                />
+                <UserBlock state={auth.state} />
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup></DropdownMenuGroup>
             <DropdownMenuSeparator />
-            {"member" in auth && (
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => auth.logOut()}
-              >
-                <LogOut />
-                Log Out
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => auth.logOut()}
+            >
+              <LogOut />
+              Log Out
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

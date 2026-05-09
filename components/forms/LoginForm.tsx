@@ -57,7 +57,6 @@ export default function LoginForm() {
       await toast
         .promise(loginMutation.mutateAsync(value), {
           loading: "Logging in...",
-          success: "Logged in successfully",
           error: "Please try again",
         })
         .unwrap()
