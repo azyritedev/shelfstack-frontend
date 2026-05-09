@@ -37,36 +37,43 @@ export default function LoginButton() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="lg">
-          <Avatar className="h-7 w-7">
-            <AvatarFallback>
-              {auth.member.firstName[0]}
-              {auth.member.lastName[0]}
-            </AvatarFallback>
-          </Avatar>
-          <div className="grid flex-1 text-left text-xs leading-tight">
-            <span className="truncate font-medium">
-              {auth.member.firstName} {auth.member.lastName}
-            </span>
-            <span className="truncate text-xs font-normal">
-              {auth.member.id}
-            </span>
-          </div>
-        </Button>
+        {!auth || "status" in auth ? (
+          <Button asChild disabled={auth !== null && "status" in auth}>
+            <Link href="/login">
+              {auth !== null && "status" in auth && <Spinner />} Log In
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="lg">
+            <Avatar className="h-7 w-7">
+              <AvatarFallback>
+                {auth.member.firstName[0]}
+                {auth.member.lastName[0]}
+              </AvatarFallback>
+            </Avatar>
+            <div className="grid flex-1 text-left text-xs leading-tight">
+              <span className="truncate font-medium">
+                {auth.member.firstName} {auth.member.lastName}
+              </span>
+              <span className="truncate text-xs font-normal">
+                {auth.member.id}
+              </span>
+            </div>
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-44" side="left">
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
         </DropdownMenuGroup>
-        {
-          auth.member.role !== "Patron" && 
+        {auth.member.role !== "Patron" && (
           <DropdownMenuGroup>
             <DropdownMenuLabel>Library Management</DropdownMenuLabel>
             <DropdownMenuItem asChild>
               <Link href="/admin">Management Interface</Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>
-        }
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem variant="destructive" onClick={() => auth.logOut()}>
