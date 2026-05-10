@@ -1,5 +1,6 @@
 import {
   SidebarGroup,
+  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
@@ -63,8 +64,8 @@ const CATALOGUE_MANAGEMENT_LINKS: NavLink[] = [
   {
     title: "Authors",
     href: "/admin/authors",
-    icon: BookUser
-  }
+    icon: BookUser,
+  },
 ]
 
 const MEMBER_MANAGEMENT_LINKS: NavLink[] = [
@@ -87,27 +88,37 @@ export const SIDEBAR_LINKS: NavLinkWithCategory[] = [
 ]
 
 function mapLinks(links: NavLink[]) {
-  return links.map((link) => (
-    <SidebarMenu key={link.href + link.title}>
-      <SidebarMenuButton asChild>
-        <Link href={link.href}>
-          <link.icon />
-          {link.title}
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenu>
-  ))
+  return (
+    <SidebarGroupContent>
+      <SidebarMenu>
+        {links.map((link) => (
+          <SidebarMenuButton key={link.href + link.title} asChild>
+            <Link href={link.href}>
+              <link.icon />
+              {link.title}
+            </Link>
+          </SidebarMenuButton>
+        ))}
+      </SidebarMenu>
+    </SidebarGroupContent>
+  )
 }
 
 export default function SidebarNav() {
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Library Management</SidebarGroupLabel>
-      {mapLinks(LIBRARY_MANAGEMENT_LINKS)}
-      <SidebarGroupLabel>Catalogue Management</SidebarGroupLabel>
-      {mapLinks(CATALOGUE_MANAGEMENT_LINKS)}
-      <SidebarGroupLabel>Member Management</SidebarGroupLabel>
-      {mapLinks(MEMBER_MANAGEMENT_LINKS)}
-    </SidebarGroup>
+    <>
+      <SidebarGroup>
+        <SidebarGroupLabel>Library Management</SidebarGroupLabel>
+        {mapLinks(LIBRARY_MANAGEMENT_LINKS)}
+      </SidebarGroup>
+      <SidebarGroup>
+        <SidebarGroupLabel>Catalogue Management</SidebarGroupLabel>
+        {mapLinks(CATALOGUE_MANAGEMENT_LINKS)}
+      </SidebarGroup>
+      <SidebarGroup>
+        <SidebarGroupLabel>Member Management</SidebarGroupLabel>
+        {mapLinks(MEMBER_MANAGEMENT_LINKS)}
+      </SidebarGroup>
+    </>
   )
 }
