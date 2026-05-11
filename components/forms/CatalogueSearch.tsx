@@ -6,16 +6,20 @@ import {
   InputGroupInput,
 } from "../ui/input-group"
 
-export default function CatalogueSearch() {
+export default function CatalogueSearch({ className }: { className?: string }) {
   return (
-    <InputGroup>
-      <InputGroupAddon>
-        <Search />
+    <InputGroup className={className}>
+      <InputGroupAddon className="mx-2">
+        <Search className="block size-4" />
       </InputGroupAddon>
-      <InputGroupInput placeholder="Search the catalogue..." />
-
+      <InputGroupInput
+        className="text-md!"
+        placeholder="Search the catalogue..."
+      />
       <InputGroupAddon align="inline-end">
-        <InputGroupButton variant="default">Search</InputGroupButton>
+        <InputGroupButton variant="default">
+          Search
+        </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
   )

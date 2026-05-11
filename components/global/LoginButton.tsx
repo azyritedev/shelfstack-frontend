@@ -19,8 +19,6 @@ import { Spinner } from "../ui/spinner"
 export default function LoginButton() {
   const auth = useAuth()
 
-  console.log(auth)
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={auth.state.status !== AuthStatus.Authenticated}>
@@ -52,6 +50,9 @@ export default function LoginButton() {
       <DropdownMenuContent className="w-44" side="left">
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuItem asChild>
+            <Link href="/me">My Dashboard</Link>
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         {auth.state.status === AuthStatus.Authenticated &&
           auth.state.member.role !== "Patron" && (
