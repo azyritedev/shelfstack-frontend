@@ -1,0 +1,65 @@
+import z from "zod"
+
+const ISBN_REGEX = /^(\d([- ])?){9}(x|X|\d|(\d([- ])?){3}\d)$/
+
+function isbn13_check(isbn: string) {
+  let num = parseInt(isbn.slice(0, 12))
+  let sum = 0
+
+  for (let i = 1; i < 14; i++) {
+    const weight = 1 + 2 * (i % 2)
+    const digit = num % 10
+
+    sum += weight * digit
+    num /= 10
+  }
+
+  const expected = (10 - (sum % 10)) % 10
+  const check = parseInt(isbn.at(-1)!)
+
+  return check === expected
+}
+
+function isbn10_check(isbn: string) {
+  const check = isbn[9].toLowerCase() === "x" ? 10 : parseInt(isbn[9])
+  let num = parseInt(isbn.slice(0, 9))
+  let sum = 0
+
+  for (let i = 10; i > 0; i--) {
+    const weight = 11 - i
+    const digit = num % 10
+
+    sum += weight * digit
+    num /= 10
+  }
+
+  sum += check
+
+  return sum % 11 === 0
+}
+
+function isbn_check(str: string) {
+  if (!ISBN_REGEX.test(str)) return false
+  const cleaned = str.replace(/[^0-9Xx]/g, "")
+
+  if (cleaned.length === 13) {
+    // ISBN-13
+    if (cleaned.slice(0, 3) !== "978" && cleaned.slice(0, 3) !== "979") {
+      return false
+    }
+
+    return isbn13_check(cleaned)
+  }
+  if (cleaned.length === 10) {
+    return isbn10_check(cleaned)
+  }
+
+  return false // unreachable due to regex
+}
+
+/**
+ * ISBN string validation
+ */
+export const zIsbn = z.stringFormat("isbn", (str) => {
+  isbn_check(str)
+})
