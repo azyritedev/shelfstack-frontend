@@ -12,6 +12,7 @@ function isbn13_check(isbn: string) {
 
     sum += weight * digit
     num /= 10
+    num = Math.floor(num) // required to reset to integer
   }
 
   const expected = (10 - (sum % 10)) % 10
@@ -31,6 +32,7 @@ function isbn10_check(isbn: string) {
 
     sum += weight * digit
     num /= 10
+    num = Math.floor(num) // required to reset to integer
   }
 
   sum += check
@@ -60,7 +62,7 @@ function isbn_check(str: string) {
 /**
  * ISBN string validation
  */
-export const zIsbn = z.stringFormat("isbn", (str) => {
+export const zIsbn = z.stringFormat("ISBN", (str) => {
   isbn_check(str)
 })
 
