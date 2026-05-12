@@ -75,7 +75,7 @@ export default function LoginForm() {
           redirect("/admin")
 
         default:
-          redirect("/")
+          redirect("/me")
       }
     }, 500)
   }, [whoamiQuery.status])

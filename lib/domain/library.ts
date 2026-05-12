@@ -63,3 +63,16 @@ function isbn_check(str: string) {
 export const zIsbn = z.stringFormat("isbn", (str) => {
   isbn_check(str)
 })
+
+export const zAuthorPriority = z.enum(["Primary", "Secondary", "Editor"])
+
+export const zAuthor = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string()
+})
+
+export const zBookAuthor = z.object({
+  author: zAuthor,
+  priority: zAuthorPriority
+})

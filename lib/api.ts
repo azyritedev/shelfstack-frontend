@@ -31,12 +31,26 @@ export async function apiResponse<T>(res: Response): Promise<T> {
 }
 
 /**
+ * Convert a snake-cased client-side data object to a snake_cased 
+ * object to be sent over the API to the backend
+ * @param data Data to be snake_case-ified
+ * @returns JSON-stringifed data
+ */
+export function apiJsonBody<T>(data: T): string {
+  if (typeof data === "object" && data !== null) {
+    return JSON.stringify(snakize(data))
+  }
+
+  return JSON.stringify(data)
+}
+
+/**
  * Convert a kebab-case or snake_cased string into camelCase
  * @param str String to convert
  * @returns camelCased string
  */
 function toCamelStr(str: string) {
-  return str.replace(/([_-][a-z])/gi, ($1: string) => {
+  return str.replace(/([_-][a-z])/gi, ($1) => {
     return $1.toUpperCase().replace("-", "").replace("_", "")
   })
 }
@@ -49,6 +63,24 @@ function camelize<T extends {}>(obj: T): { [k: string]: any } {
         ? v.map((e) => camelize(e))
         : typeof v === "object" && v !== null
           ? camelize(v)
+          : v,
+    ])
+  )
+}
+
+// Naive camelCase to snake_case converter
+function camelToSnake(str: string) {
+  return str.replace(/[A-Z]/g, ($1) => `_${$1}`)
+}
+
+function snakize<T extends {}>(obj: T): { [k: string]: unknown } {
+    return Object.fromEntries(
+    Object.entries(obj).map(([k, v]) => [
+      camelToSnake(k), // camelCase key
+      Array.isArray(v)
+        ? v.map((e) => snakize(e))
+        : typeof v === "object" && v !== null
+          ? snakize(v)
           : v,
     ])
   )
