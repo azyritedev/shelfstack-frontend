@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import QueryClientWrapper from "@/components/providers/QueryClientWrapper"
 import { Toaster } from "@/components/ui/sonner"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
 
@@ -33,7 +34,9 @@ export default function RootLayout({
       <body className="min-h-svh">
         <ThemeProvider>
           <QueryClientWrapper>
-            <div className="flex min-h-svh flex-col">{children}</div>
+            <TooltipProvider>
+              <div className="flex min-h-svh flex-col">{children}</div>
+            </TooltipProvider>
             <Toaster />
             <ReactQueryDevtools initialIsOpen={false} />
           </QueryClientWrapper>

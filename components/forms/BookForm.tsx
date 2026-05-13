@@ -4,6 +4,7 @@ import {
   zAuthor,
   zAuthorPriority,
   zBookAuthor,
+  zCollection,
   zIsbn,
 } from "@/lib/domain/library"
 import { useForm } from "@tanstack/react-form"
@@ -20,7 +21,7 @@ import {
 } from "../ui/field"
 import { Input } from "../ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group"
-import { Barcode } from "lucide-react"
+import { Barcode, ChevronDown, X } from "lucide-react"
 import { Button } from "../ui/button"
 import {
   Select,
@@ -29,10 +30,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
+import {
+  Combobox,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+  useComboboxAnchor,
+} from "../ui/combobox"
 
 const formSchema = z.object({
   isbn: zIsbn,
-  title: z.string().min(1),
+  title: z.string().min(1, "Title must have at least one character"),
+  collections: z.array(zCollection).min(1, "Book must belong to at least one collection"),
   authors: z.array(zBookAuthor).min(1),
 })
 
@@ -41,13 +56,25 @@ export default function BookForm() {
     defaultValues: {
       isbn: "",
       title: "",
-      authors: [] as z.infer<typeof zBookAuthor>[],
+      collections: [] as z.infer<typeof zCollection>[],
+      authors: [
+        {
+          author: {
+            id: "",
+            firstName: "",
+            lastName: "",
+          },
+          priority: "Primary",
+        },
+      ] as z.infer<typeof zBookAuthor>[],
     },
     validators: {
       onSubmit: formSchema,
     },
     onSubmit: async ({ value }) => {},
   })
+
+  const anchor = useComboboxAnchor()
 
   return (
     <form
@@ -109,6 +136,34 @@ export default function BookForm() {
             )
           }}
         />
+        <form.Field
+          name="collections"
+          mode="array"
+          children={(field) => {
+            const isInvalid =
+              field.state.meta.isTouched && !field.state.meta.isValid
+
+            return (
+              <Field data-invalid={isInvalid}>
+                <FieldLabel>Collections</FieldLabel>
+                <Combobox multiple autoHighlight>
+                  <ComboboxChips ref={anchor}>
+                    <ComboboxValue>
+                      <ComboboxChipsInput aria-invalid={isInvalid} placeholder="Select at least one collection..." />
+                    </ComboboxValue>
+                  </ComboboxChips>
+                  <ComboboxContent anchor={anchor}>
+                    <ComboboxEmpty>
+                      No collections found. Create one?
+                    </ComboboxEmpty>
+                    <ComboboxList></ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            )
+          }}
+        />
         <FieldSeparator />
         <form.Field
           name="authors"
@@ -119,11 +174,11 @@ export default function BookForm() {
 
             return (
               <Field data-invalid={isInvalid}>
-                <FieldLegend variant="label">Authors</FieldLegend>
+                <FieldLegend variant="legend">Authors</FieldLegend>
                 <FieldGroup>
                   {field.state.value.map((_, i) => (
                     <FieldSet className="border p-3" key={i}>
-                      <FieldLegend>Author #{i + 1}</FieldLegend>
+                      <FieldLegend variant="label">Author #{i + 1}</FieldLegend>
                       <FieldGroup>
                         <form.Field
                           name={`authors[${i}].author.firstName`}
@@ -132,9 +187,65 @@ export default function BookForm() {
                               subField.state.meta.isTouched &&
                               !subField.state.meta.isValid
 
-                              return (
-                                <Field></Field>
-                              )
+                            return (
+                              <Field orientation="responsive">
+                                <FieldLabel
+                                  htmlFor={`authors[${i}].author.firstName-input`}
+                                >
+                                  First Name
+                                </FieldLabel>
+                                <Input
+                                  id={`authors[${i}].author.firstName-input`}
+                                  name={subField.name}
+                                  value={subField.state.value}
+                                  onBlur={subField.handleBlur}
+                                  onChange={(e) =>
+                                    subField.handleChange(e.target.value)
+                                  }
+                                  aria-invalid={isInvalid}
+                                  placeholder="George..."
+                                />
+                                {isSubFieldInvalid && (
+                                  <FieldError
+                                    errors={field.state.meta.errors}
+                                  />
+                                )}
+                              </Field>
+                            )
+                          }}
+                        />
+                        <form.Field
+                          name={`authors[${i}].author.lastName`}
+                          children={(subField) => {
+                            const isSubFieldInvalid =
+                              subField.state.meta.isTouched &&
+                              !subField.state.meta.isValid
+
+                            return (
+                              <Field orientation="responsive">
+                                <FieldLabel
+                                  htmlFor={`authors[${i}].author.lastName-input`}
+                                >
+                                  Last Name
+                                </FieldLabel>
+                                <Input
+                                  id={`authors[${i}].author.lastName-input`}
+                                  name={subField.name}
+                                  value={subField.state.value}
+                                  onBlur={subField.handleBlur}
+                                  onChange={(e) =>
+                                    subField.handleChange(e.target.value)
+                                  }
+                                  aria-invalid={isInvalid}
+                                  placeholder="Orwell..."
+                                />
+                                {isSubFieldInvalid && (
+                                  <FieldError
+                                    errors={field.state.meta.errors}
+                                  />
+                                )}
+                              </Field>
+                            )
                           }}
                         />
                         <form.Field
@@ -145,7 +256,10 @@ export default function BookForm() {
                               !subField.state.meta.isValid
 
                             return (
-                              <Field orientation="horizontal">
+                              <Field
+                                orientation="responsive"
+                                data-invalid={isSubFieldInvalid}
+                              >
                                 <FieldContent>
                                   <FieldLabel
                                     htmlFor={`book-form-authors-${i}-priority`}
@@ -161,17 +275,15 @@ export default function BookForm() {
                                       v as z.infer<typeof zAuthorPriority>
                                     )
                                   }}
+                                  aria-invalid={isSubFieldInvalid}
                                 >
                                   <SelectTrigger
                                     id={`book-form-authors-${i}-priority`}
-                                    aria-invalid={isInvalid}
                                     className="min-w-[120px]"
                                   >
                                     <SelectValue placeholder="Select" />
                                   </SelectTrigger>
-                                  <SelectContent
-                                    aria-invalid={isSubFieldInvalid}
-                                  >
+                                  <SelectContent>
                                     {zAuthorPriority.options.map((v) => (
                                       <SelectItem value={v} key={v}>
                                         {v}
@@ -184,6 +296,29 @@ export default function BookForm() {
                           }}
                         />
                       </FieldGroup>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="ml-auto inline-block w-fit">
+                            <Button
+                              disabled={field.state.value.length === 1}
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => field.removeValue(i)}
+                              aria-label={`Remove author ${i + 1}`}
+                            >
+                              <X /> Remove Author
+                            </Button>
+                          </span>
+                        </TooltipTrigger>
+                        {field.state.value.length === 1 && (
+                          <TooltipContent side="top">
+                            <p>
+                              Cannot remove: At least one author must be listed
+                            </p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
                     </FieldSet>
                   ))}
                   <Button
@@ -205,6 +340,8 @@ export default function BookForm() {
             )
           }}
         />
+        <FieldSeparator />
+        <Button type="submit">Submit</Button>
       </FieldGroup>
     </form>
   )

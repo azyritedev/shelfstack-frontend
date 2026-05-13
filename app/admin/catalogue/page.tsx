@@ -9,7 +9,7 @@ import {
 
 export default function CataloguePage() {
   return (
-    <div>
+    <div className="grid grid-cols-3 p-6">
       <Card>
         <CardHeader>
           <CardTitle>Add a new Book</CardTitle>

@@ -7,12 +7,12 @@ function isbn13_check(isbn: string) {
   let sum = 0
 
   for (let i = 1; i < 14; i++) {
+    num = Math.floor(num) // required to reset to integer
     const weight = 1 + 2 * (i % 2)
     const digit = num % 10
 
     sum += weight * digit
     num /= 10
-    num = Math.floor(num) // required to reset to integer
   }
 
   const expected = (10 - (sum % 10)) % 10
@@ -27,12 +27,12 @@ function isbn10_check(isbn: string) {
   let sum = 0
 
   for (let i = 10; i > 0; i--) {
+    num = Math.floor(num) // required to reset to integer
     const weight = 11 - i
     const digit = num % 10
 
     sum += weight * digit
     num /= 10
-    num = Math.floor(num) // required to reset to integer
   }
 
   sum += check
@@ -62,19 +62,22 @@ function isbn_check(str: string) {
 /**
  * ISBN string validation
  */
-export const zIsbn = z.stringFormat("ISBN", (str) => {
-  isbn_check(str)
-})
+export const zIsbn = z.stringFormat("ISBN", (str) => isbn_check(str))
 
 export const zAuthorPriority = z.enum(["Primary", "Secondary", "Editor"])
 
 export const zAuthor = z.object({
   id: z.string(),
   firstName: z.string(),
-  lastName: z.string()
+  lastName: z.string(),
 })
 
 export const zBookAuthor = z.object({
   author: zAuthor,
-  priority: zAuthorPriority
+  priority: zAuthorPriority,
+})
+
+export const zCollection = z.object({
+  id: z.string(),
+  name: z.string()
 })
