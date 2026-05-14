@@ -21,7 +21,7 @@ import {
 } from "../ui/field"
 import { Input } from "../ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group"
-import { Barcode, ChevronDown, X } from "lucide-react"
+import { Barcode, ChevronDown, UserRoundPlus, X } from "lucide-react"
 import { Button } from "../ui/button"
 import {
   Select,
@@ -43,11 +43,14 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "../ui/combobox"
+import { useQuery } from "@tanstack/react-query"
 
 const formSchema = z.object({
   isbn: zIsbn,
   title: z.string().min(1, "Title must have at least one character"),
-  collections: z.array(zCollection).min(1, "Book must belong to at least one collection"),
+  collections: z
+    .array(zCollection)
+    .min(1, "Book must belong to at least one collection"),
   authors: z.array(zBookAuthor).min(1),
 })
 
@@ -72,6 +75,14 @@ export default function BookForm() {
       onSubmit: formSchema,
     },
     onSubmit: async ({ value }) => {},
+  })
+
+  const authorQuery = useQuery({
+    queryKey: [
+      "authorAutocomplete",
+      form.state.values.authors.at(-1)?.author.firstName ?? "",
+      form.state.values.authors.at(-1)?.author.lastName ?? "",
+    ],
   })
 
   const anchor = useComboboxAnchor()
@@ -149,7 +160,10 @@ export default function BookForm() {
                 <Combobox multiple autoHighlight>
                   <ComboboxChips ref={anchor}>
                     <ComboboxValue>
-                      <ComboboxChipsInput aria-invalid={isInvalid} placeholder="Select at least one collection..." />
+                      <ComboboxChipsInput
+                        aria-invalid={isInvalid}
+                        placeholder="Select at least one collection..."
+                      />
                     </ComboboxValue>
                   </ComboboxChips>
                   <ComboboxContent anchor={anchor}>
@@ -296,29 +310,36 @@ export default function BookForm() {
                           }}
                         />
                       </FieldGroup>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="ml-auto inline-block w-fit">
-                            <Button
-                              disabled={field.state.value.length === 1}
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => field.removeValue(i)}
-                              aria-label={`Remove author ${i + 1}`}
-                            >
-                              <X /> Remove Author
-                            </Button>
-                          </span>
-                        </TooltipTrigger>
-                        {field.state.value.length === 1 && (
-                          <TooltipContent side="top">
-                            <p>
-                              Cannot remove: At least one author must be listed
-                            </p>
-                          </TooltipContent>
-                        )}
-                      </Tooltip>
+                      <div className="flex items-center">
+                        <span className="inline-flex h-fit flex-1 items-center gap-2">
+                          <UserRoundPlus className="inline size-4" /> Creating
+                          new Author
+                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-block w-fit">
+                              <Button
+                                disabled={field.state.value.length === 1}
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => field.removeValue(i)}
+                                aria-label={`Remove author ${i + 1}`}
+                              >
+                                <X /> Remove Author
+                              </Button>
+                            </span>
+                          </TooltipTrigger>
+                          {field.state.value.length === 1 && (
+                            <TooltipContent side="top">
+                              <p>
+                                Cannot remove: At least one author must be
+                                listed
+                              </p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      </div>
                     </FieldSet>
                   ))}
                   <Button
