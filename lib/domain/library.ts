@@ -22,7 +22,7 @@ function isbn13_check(isbn: string) {
 }
 
 function isbn10_check(isbn: string) {
-  const check = isbn[9].toLowerCase() === "x" ? 10 : parseInt(isbn[9])
+  const check = isbn[9]?.toLowerCase() === "x" ? 10 : parseInt(isbn[9])
   let num = parseInt(isbn.slice(0, 9))
   let sum = 0
 
@@ -64,20 +64,26 @@ function isbn_check(str: string) {
  */
 export const zIsbn = z.stringFormat("ISBN", (str) => isbn_check(str))
 
-export const zAuthorPriority = z.enum(["Primary", "Secondary", "Editor"])
-
 export const zAuthor = z.object({
   id: z.string(),
   firstName: z.string(),
   lastName: z.string(),
 })
 
-export const zBookAuthor = z.object({
-  author: zAuthor,
-  priority: zAuthorPriority,
-})
+export const zBookAuthorRequestKey = z.enum(["Create", "Connect"])
+export const zBookAuthorRequest = z.discriminatedUnion("key", [
+  z.object({
+    key: z.literal(zBookAuthorRequestKey.enum.Create),
+    firstName: z.string(),
+    lastName: z.string(),
+  }),
+  z.object({
+    key: z.literal(zBookAuthorRequestKey.enum.Connect),
+    id: z.string(),
+  }),
+])
 
 export const zCollection = z.object({
   id: z.string(),
-  name: z.string()
+  name: z.string(),
 })

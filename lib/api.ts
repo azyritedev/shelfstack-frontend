@@ -56,6 +56,9 @@ function toCamelStr(str: string) {
 }
 
 function camelize<T extends {}>(obj: T): { [k: string]: any } {
+  if (Array.isArray(obj)) {
+    return obj.map((e) => camelize(e))
+  }
   return Object.fromEntries(
     Object.entries(obj).map(([k, v]) => [
       toCamelStr(k), // camelCase key
@@ -70,10 +73,15 @@ function camelize<T extends {}>(obj: T): { [k: string]: any } {
 
 // Naive camelCase to snake_case converter
 function camelToSnake(str: string) {
-  return str.replace(/[A-Z]/g, ($1) => `_${$1}`)
+  return str.replace(/[A-Z]/g, ($1) => `_${$1?.toLowerCase()}`)
 }
 
-function snakize<T extends {}>(obj: T): { [k: string]: unknown } {
+/**
+ * Deeply convert a camelCase object to snake_case 
+ * @param obj Object to convert
+ * @returns Converted snake_case keyed object
+ */
+export function snakize<T extends {}, O = { [k: string]: unknown }>(obj: T): O {
     return Object.fromEntries(
     Object.entries(obj).map(([k, v]) => [
       camelToSnake(k), // camelCase key
@@ -83,5 +91,5 @@ function snakize<T extends {}>(obj: T): { [k: string]: unknown } {
           ? snakize(v)
           : v,
     ])
-  )
+  ) as O
 }

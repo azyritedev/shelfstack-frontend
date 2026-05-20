@@ -2,10 +2,9 @@
 
 import {
   zAuthor,
-  zAuthorPriority,
-  zBookAuthor,
   zCollection,
   zIsbn,
+  zBookAuthorRequest,
 } from "@/lib/domain/library"
 import { useForm } from "@tanstack/react-form"
 import z from "zod"
@@ -21,7 +20,14 @@ import {
 } from "../ui/field"
 import { Input } from "../ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group"
-import { Barcode, ChevronDown, UserRoundPlus, X } from "lucide-react"
+import {
+  Barcode,
+  BookUser,
+  ChevronDown,
+  UserRoundPen,
+  UserRoundPlus,
+  X,
+} from "lucide-react"
 import { Button } from "../ui/button"
 import {
   Select,
@@ -34,6 +40,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
 import {
   Combobox,
   ComboboxChips,
+  ComboboxChip,
   ComboboxChipsInput,
   ComboboxContent,
   ComboboxEmpty,
@@ -44,6 +51,10 @@ import {
   useComboboxAnchor,
 } from "../ui/combobox"
 import { useQuery } from "@tanstack/react-query"
+import { useMemo, useState } from "react"
+import useDebounce from "@/hooks/useDebounce"
+import { apiResponse, apiUrl, snakize } from "@/lib/api"
+import { Spinner } from "../ui/spinner"
 
 const formSchema = z.object({
   isbn: zIsbn,
@@ -51,7 +62,7 @@ const formSchema = z.object({
   collections: z
     .array(zCollection)
     .min(1, "Book must belong to at least one collection"),
-  authors: z.array(zBookAuthor).min(1),
+  authors: z.array(zBookAuthorRequest).min(1),
 })
 
 export default function BookForm() {
@@ -60,16 +71,7 @@ export default function BookForm() {
       isbn: "",
       title: "",
       collections: [] as z.infer<typeof zCollection>[],
-      authors: [
-        {
-          author: {
-            id: "",
-            firstName: "",
-            lastName: "",
-          },
-          priority: "Primary",
-        },
-      ] as z.infer<typeof zBookAuthor>[],
+      authors: [] as Array<z.infer<typeof zBookAuthorRequest>>,
     },
     validators: {
       onSubmit: formSchema,
@@ -77,13 +79,51 @@ export default function BookForm() {
     onSubmit: async ({ value }) => {},
   })
 
+  const [authorSearch, setAuthorSearch] = useState("")
+  const authorSearchDebounced = useDebounce(authorSearch, 250)
+
   const authorQuery = useQuery({
-    queryKey: [
-      "authorAutocomplete",
-      form.state.values.authors.at(-1)?.author.firstName ?? "",
-      form.state.values.authors.at(-1)?.author.lastName ?? "",
-    ],
+    queryKey: ["authorAutocomplete", authorSearchDebounced],
+    queryFn: () => {
+      const queryString = new URLSearchParams(
+        snakize({
+          search: authorSearchDebounced,
+        })
+      ).toString()
+      return fetch(apiUrl(`/autocomplete/authors?${queryString}`)).then(
+        apiResponse<z.infer<typeof zAuthor>[]>
+      )
+    },
+    enabled: !!authorSearch, // WILL disable when blurred
   })
+
+  type AuthorComboboxValues =
+    | { key: "Connect"; id: string; firstName: string; lastName: string }
+    | { key: "Create"; firstName: string; lastName: string }
+  const authorComboboxItems = useMemo(() => {
+    const queryData =
+      authorQuery.data?.map((a) => ({
+        key: "Connect" as const,
+        ...a,
+      })) ?? []
+    if (form.state.values.authors.length === 0) {
+      return queryData
+    }
+
+    const merged: Array<AuthorComboboxValues> = [
+      ...queryData,
+      ...(form.state.values.authors.filter((v) => {
+        if (v.key === "Connect" && queryData.some((q) => q.id === v.id)) {
+          return false // de-dup
+        }
+        return true
+      }) as any), // we know the values should contain the extra properties,
+    ]
+
+    console.log("merged", merged)
+
+    return merged
+  }, [authorQuery.data, form.state.values.authors])
 
   const anchor = useComboboxAnchor()
 
@@ -190,171 +230,69 @@ export default function BookForm() {
               <Field data-invalid={isInvalid}>
                 <FieldLegend variant="legend">Authors</FieldLegend>
                 <FieldGroup>
-                  {field.state.value.map((_, i) => (
-                    <FieldSet className="border p-3" key={i}>
-                      <FieldLegend variant="label">Author #{i + 1}</FieldLegend>
-                      <FieldGroup>
-                        <form.Field
-                          name={`authors[${i}].author.firstName`}
-                          children={(subField) => {
-                            const isSubFieldInvalid =
-                              subField.state.meta.isTouched &&
-                              !subField.state.meta.isValid
+                  <Combobox
+                    multiple
+                    autoHighlight
+                    items={authorComboboxItems}
+                    filter={null}
+                    isItemEqualToValue={(a, b) => {
+                      if (a.key === "Connect" && b.key === "Connect") {
+                        return a.id === b.id
+                      }
+                      if (a.key === b.key) {
+                        return (
+                          `${a.firstName} ${a.lastName}` ===
+                          `${b.firstName} ${b.lastName}`
+                        )
+                      }
 
-                            return (
-                              <Field orientation="responsive">
-                                <FieldLabel
-                                  htmlFor={`authors[${i}].author.firstName-input`}
-                                >
-                                  First Name
-                                </FieldLabel>
-                                <Input
-                                  id={`authors[${i}].author.firstName-input`}
-                                  name={subField.name}
-                                  value={subField.state.value}
-                                  onBlur={subField.handleBlur}
-                                  onChange={(e) =>
-                                    subField.handleChange(e.target.value)
-                                  }
-                                  aria-invalid={isInvalid}
-                                  placeholder="George..."
-                                />
-                                {isSubFieldInvalid && (
-                                  <FieldError
-                                    errors={field.state.meta.errors}
-                                  />
-                                )}
-                              </Field>
-                            )
-                          }}
-                        />
-                        <form.Field
-                          name={`authors[${i}].author.lastName`}
-                          children={(subField) => {
-                            const isSubFieldInvalid =
-                              subField.state.meta.isTouched &&
-                              !subField.state.meta.isValid
-
-                            return (
-                              <Field orientation="responsive">
-                                <FieldLabel
-                                  htmlFor={`authors[${i}].author.lastName-input`}
-                                >
-                                  Last Name
-                                </FieldLabel>
-                                <Input
-                                  id={`authors[${i}].author.lastName-input`}
-                                  name={subField.name}
-                                  value={subField.state.value}
-                                  onBlur={subField.handleBlur}
-                                  onChange={(e) =>
-                                    subField.handleChange(e.target.value)
-                                  }
-                                  aria-invalid={isInvalid}
-                                  placeholder="Orwell..."
-                                />
-                                {isSubFieldInvalid && (
-                                  <FieldError
-                                    errors={field.state.meta.errors}
-                                  />
-                                )}
-                              </Field>
-                            )
-                          }}
-                        />
-                        <form.Field
-                          name={`authors[${i}].priority`}
-                          children={(subField) => {
-                            const isSubFieldInvalid =
-                              subField.state.meta.isTouched &&
-                              !subField.state.meta.isValid
-
-                            return (
-                              <Field
-                                orientation="responsive"
-                                data-invalid={isSubFieldInvalid}
-                              >
-                                <FieldContent>
-                                  <FieldLabel
-                                    htmlFor={`book-form-authors-${i}-priority`}
-                                  >
-                                    Author Type
-                                  </FieldLabel>
-                                </FieldContent>
-                                <Select
-                                  name={subField.name}
-                                  value={subField.state.value}
-                                  onValueChange={(v) => {
-                                    subField.handleChange(
-                                      v as z.infer<typeof zAuthorPriority>
-                                    )
-                                  }}
-                                  aria-invalid={isSubFieldInvalid}
-                                >
-                                  <SelectTrigger
-                                    id={`book-form-authors-${i}-priority`}
-                                    className="min-w-[120px]"
-                                  >
-                                    <SelectValue placeholder="Select" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {zAuthorPriority.options.map((v) => (
-                                      <SelectItem value={v} key={v}>
-                                        {v}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </Field>
-                            )
-                          }}
-                        />
-                      </FieldGroup>
-                      <div className="flex items-center">
-                        <span className="inline-flex h-fit flex-1 items-center gap-2">
-                          <UserRoundPlus className="inline size-4" /> Creating
-                          new Author
-                        </span>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="inline-block w-fit">
-                              <Button
-                                disabled={field.state.value.length === 1}
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => field.removeValue(i)}
-                                aria-label={`Remove author ${i + 1}`}
-                              >
-                                <X /> Remove Author
-                              </Button>
-                            </span>
-                          </TooltipTrigger>
-                          {field.state.value.length === 1 && (
-                            <TooltipContent side="top">
-                              <p>
-                                Cannot remove: At least one author must be
-                                listed
-                              </p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </div>
-                    </FieldSet>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      field.pushValue({
-                        author: { id: "", firstName: "", lastName: "" },
-                        priority: "Primary",
-                      })
+                      return false
+                    }}
+                    itemToStringLabel={(a: AuthorComboboxValues) =>
+                      `${a.firstName} ${a.lastName}`
                     }
+                    onInputValueChange={(v, { reason }) => {
+                      if (reason === "item-press") return
+                      setAuthorSearch(v)
+                    }}
+                    onValueChange={(v) => {
+                      setAuthorSearch("")
+                      field.handleChange(v)
+                    }}
                   >
-                    Add Author
-                  </Button>
+                    <ComboboxChips ref={anchor}>
+                      <ComboboxValue>
+                        {(chips) => {
+                          console.log("a", chips)
+                          return (
+                            <>
+                              {chips.map((chip: AuthorComboboxValues) => (
+                                <ComboboxChip
+                                  key={`${chip.firstName}-${chip.lastName}`}
+                                >
+                                  {chip.firstName} {chip.lastName}
+                                </ComboboxChip>
+                              ))}
+                              <ComboboxChipsInput />
+                            </>
+                          )
+                        }}
+                      </ComboboxValue>
+                    </ComboboxChips>
+                    <ComboboxContent anchor={anchor}>
+                      <ComboboxEmpty>Empty</ComboboxEmpty>
+                      <ComboboxList>
+                        {(item) => (
+                          <ComboboxItem
+                            key={`${item.id} ${item.firstName} ${item.lastName}`}
+                            value={item}
+                          >
+                            {item.firstName} {item.lastName}
+                          </ComboboxItem>
+                        )}
+                      </ComboboxList>
+                    </ComboboxContent>
+                  </Combobox>
                 </FieldGroup>
                 {isInvalid && <FieldError errors={field.state.meta.errors} />}
               </Field>
