@@ -24,6 +24,7 @@ import {
   Barcode,
   BookUser,
   ChevronDown,
+  Plus,
   UserRoundPen,
   UserRoundPlus,
   X,
@@ -55,6 +56,16 @@ import { useMemo, useState } from "react"
 import useDebounce from "@/hooks/useDebounce"
 import { apiResponse, apiUrl, snakize } from "@/lib/api"
 import { Spinner } from "../ui/spinner"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog"
+import { Label } from "../ui/label"
 
 const formSchema = z.object({
   isbn: zIsbn,
@@ -62,7 +73,9 @@ const formSchema = z.object({
   collections: z
     .array(zCollection)
     .min(1, "Book must belong to at least one collection"),
-  authors: z.array(zBookAuthorRequest).min(1),
+  authors: z
+    .array(zBookAuthorRequest)
+    .min(1, "Book must have at least one author"),
 })
 
 export default function BookForm() {
@@ -120,12 +133,33 @@ export default function BookForm() {
       }) as any), // we know the values should contain the extra properties,
     ]
 
-    console.log("merged", merged)
-
     return merged
   }, [authorQuery.data, form.state.values.authors])
 
-  const anchor = useComboboxAnchor()
+  const authorsAnchor = useComboboxAnchor()
+  const collectionsAnchor = useComboboxAnchor()
+
+  const [authorDialogOpen, setAuthorDialogOpen] = useState(false)
+  const [authorDialogFirst, setAuthorDialogFirst] = useState("")
+  const [authorDialogLast, setAuthorDialogLast] = useState("")
+
+  const itemsForView =
+    !authorQuery.isLoading &&
+    authorSearch.trim() !== "" &&
+    !authorComboboxItems.some(
+      (a) =>
+        a.firstName.trim().toLowerCase() ===
+          authorSearch.trim().toLowerCase() ||
+        a.lastName.trim().toLowerCase() === authorSearch.trim().toLowerCase()
+    )
+      ? [
+          ...authorComboboxItems,
+          {
+            creatable: authorSearch.trim(),
+            value: `Create "${authorSearch.trim()}"?`,
+          },
+        ]
+      : authorComboboxItems
 
   return (
     <form
@@ -198,7 +232,7 @@ export default function BookForm() {
               <Field data-invalid={isInvalid}>
                 <FieldLabel>Collections</FieldLabel>
                 <Combobox multiple autoHighlight>
-                  <ComboboxChips ref={anchor}>
+                  <ComboboxChips ref={collectionsAnchor}>
                     <ComboboxValue>
                       <ComboboxChipsInput
                         aria-invalid={isInvalid}
@@ -206,7 +240,7 @@ export default function BookForm() {
                       />
                     </ComboboxValue>
                   </ComboboxChips>
-                  <ComboboxContent anchor={anchor}>
+                  <ComboboxContent anchor={collectionsAnchor}>
                     <ComboboxEmpty>
                       No collections found. Create one?
                     </ComboboxEmpty>
@@ -218,7 +252,6 @@ export default function BookForm() {
             )
           }}
         />
-        <FieldSeparator />
         <form.Field
           name="authors"
           mode="array"
@@ -228,12 +261,12 @@ export default function BookForm() {
 
             return (
               <Field data-invalid={isInvalid}>
-                <FieldLegend variant="legend">Authors</FieldLegend>
+                <FieldLabel>Authors</FieldLabel>
                 <FieldGroup>
                   <Combobox
                     multiple
                     autoHighlight
-                    items={authorComboboxItems}
+                    items={itemsForView}
                     filter={null}
                     isItemEqualToValue={(a, b) => {
                       if (a.key === "Connect" && b.key === "Connect") {
@@ -255,41 +288,67 @@ export default function BookForm() {
                       if (reason === "item-press") return
                       setAuthorSearch(v)
                     }}
-                    onValueChange={(v) => {
+                    onValueChange={(values) => {
+                      if (values.some((v) => "creatable" in v)) {
+                        setAuthorDialogFirst(authorSearch)
+                        setAuthorDialogOpen(true)
+                        return
+                      }
                       setAuthorSearch("")
-                      field.handleChange(v)
+                      field.handleChange(values)
                     }}
+                    /* force correct typing */
+                    value={field.state.value as AuthorComboboxValues[]}
                   >
-                    <ComboboxChips ref={anchor}>
+                    <ComboboxChips ref={authorsAnchor}>
                       <ComboboxValue>
                         {(chips) => {
-                          console.log("a", chips)
                           return (
                             <>
                               {chips.map((chip: AuthorComboboxValues) => (
                                 <ComboboxChip
                                   key={`${chip.firstName}-${chip.lastName}`}
                                 >
+                                  {chip.key === "Create" && <Plus className="size-4"/>}
                                   {chip.firstName} {chip.lastName}
                                 </ComboboxChip>
                               ))}
-                              <ComboboxChipsInput />
+                              <ComboboxChipsInput
+                                aria-invalid={isInvalid}
+                                placeholder="Start typing for suggestions..."
+                              />
                             </>
                           )
                         }}
                       </ComboboxValue>
                     </ComboboxChips>
-                    <ComboboxContent anchor={anchor}>
+                    <ComboboxContent anchor={authorsAnchor}>
                       <ComboboxEmpty>Empty</ComboboxEmpty>
                       <ComboboxList>
-                        {(item) => (
-                          <ComboboxItem
-                            key={`${item.id} ${item.firstName} ${item.lastName}`}
-                            value={item}
-                          >
-                            {item.firstName} {item.lastName}
-                          </ComboboxItem>
-                        )}
+                        {(item) =>
+                          "creatable" in item ? (
+                            <ComboboxItem
+                              className="grid grid-cols-[1rem_1fr]"
+                              key="creatable"
+                              value={item}
+                            >
+                              <span className="col-start-1">
+                                <Plus />
+                              </span>
+                              <span className="col-start-2">{item.value}</span>
+                            </ComboboxItem>
+                          ) : (
+                            <ComboboxItem
+                              key={`${item.id} ${item.firstName} ${item.lastName}`}
+                              value={item}
+                              className="grid grid-cols-[1rem_1fr]"
+                            >
+                              <span className="col-start-2">
+                                {item.firstName} {item.lastName} {item.key === "Create" && <span className="text-xs italic ml-1">(created)</span>}
+                              </span>
+                            </ComboboxItem>
+                          )
+                        }
                       </ComboboxList>
                     </ComboboxContent>
                   </Combobox>
@@ -302,6 +361,61 @@ export default function BookForm() {
         <FieldSeparator />
         <Button type="submit">Submit</Button>
       </FieldGroup>
+
+      <Dialog open={authorDialogOpen} onOpenChange={setAuthorDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Creating new Author</DialogTitle>
+            <DialogDescription>
+              Create a new author and add it to this book. If this author is
+              already in the system, use the existing dropdown to avoid creating
+              a duplicate!
+            </DialogDescription>
+          </DialogHeader>
+          <FieldGroup>
+            <Field>
+              <Label htmlFor="new-author-firstName">First Name</Label>
+              <Input
+                id="new-author-firstName"
+                name="new-author-firstName"
+                value={authorDialogFirst}
+                onChange={(e) => setAuthorDialogFirst(e.target.value)}
+              />
+            </Field>
+            <Field>
+              <Label htmlFor="new-author-lastName">Last Name</Label>
+              <Input
+                id="new-author-lastName"
+                name="new-author-lastName"
+                value={authorDialogLast}
+                onChange={(e) => setAuthorDialogLast(e.target.value)}
+              />
+            </Field>
+          </FieldGroup>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="destructive">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              onClick={() => {
+                form.fieldInfo.authors?.instance?.pushValue({
+                  key: "Create",
+                  firstName: authorDialogFirst,
+                  lastName: authorDialogLast,
+                })
+                setAuthorDialogOpen(false)
+                setAuthorDialogFirst("")
+                setAuthorDialogLast("")
+              }}
+            >
+              <Plus /> Create
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   )
 }
