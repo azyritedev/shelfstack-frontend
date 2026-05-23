@@ -8,36 +8,11 @@ import {
 } from "@/lib/domain/library"
 import { useForm } from "@tanstack/react-form"
 import z from "zod"
-import {
-  Field,
-  FieldContent,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-} from "../ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field"
 import { Input } from "../ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group"
-import {
-  Barcode,
-  BookUser,
-  ChevronDown,
-  Plus,
-  UserRoundPen,
-  UserRoundPlus,
-  X,
-} from "lucide-react"
+import { Barcode, Plus } from "lucide-react"
 import { Button } from "../ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select"
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
 import {
   Combobox,
   ComboboxChips,
@@ -45,7 +20,6 @@ import {
   ComboboxChipsInput,
   ComboboxContent,
   ComboboxEmpty,
-  ComboboxInput,
   ComboboxItem,
   ComboboxList,
   ComboboxValue,
@@ -96,7 +70,7 @@ export default function BookForm() {
   const authorSearchDebounced = useDebounce(authorSearch, 250)
 
   const authorQuery = useQuery({
-    queryKey: ["authorAutocomplete", authorSearchDebounced],
+    queryKey: ["autocomplete", "author", authorSearchDebounced],
     queryFn: () => {
       const queryString = new URLSearchParams(
         snakize({
@@ -160,6 +134,8 @@ export default function BookForm() {
           },
         ]
       : authorComboboxItems
+
+  // const collectionsForView = 
 
   return (
     <form
@@ -231,7 +207,14 @@ export default function BookForm() {
             return (
               <Field data-invalid={isInvalid}>
                 <FieldLabel>Collections</FieldLabel>
-                <Combobox multiple autoHighlight>
+                <Combobox
+                  multiple
+                  autoHighlight
+                  filter={null}
+                  isItemEqualToValue={(a, b) => {
+                    return false
+                  }}
+                >
                   <ComboboxChips ref={collectionsAnchor}>
                     <ComboboxValue>
                       <ComboboxChipsInput
@@ -309,13 +292,19 @@ export default function BookForm() {
                                 <ComboboxChip
                                   key={`${chip.firstName}-${chip.lastName}`}
                                 >
-                                  {chip.key === "Create" && <Plus className="size-4"/>}
+                                  {chip.key === "Create" && (
+                                    <Plus className="size-4" />
+                                  )}
                                   {chip.firstName} {chip.lastName}
                                 </ComboboxChip>
                               ))}
                               <ComboboxChipsInput
                                 aria-invalid={isInvalid}
-                                placeholder="Start typing for suggestions..."
+                                placeholder={
+                                  field.state.value.length === 0
+                                    ? "Start typing for suggestions..."
+                                    : ""
+                                }
                               />
                             </>
                           )
@@ -323,7 +312,20 @@ export default function BookForm() {
                       </ComboboxValue>
                     </ComboboxChips>
                     <ComboboxContent anchor={authorsAnchor}>
-                      <ComboboxEmpty>Empty</ComboboxEmpty>
+                      <ComboboxEmpty>
+                        {(authorSearchDebounced !== authorSearch ||
+                          authorQuery.isLoading) && (
+                          <>
+                            <Spinner className="mr-1" /> Loading...
+                          </>
+                        )}
+                        {authorSearch === "" && (
+                          <>No authors found. Start typing for suggestions...</>
+                        )}
+                        {authorSearch !== "" && !authorQuery.isLoading && (
+                          <>No authors found.</>
+                        )}
+                      </ComboboxEmpty>
                       <ComboboxList>
                         {(item) =>
                           "creatable" in item ? (
@@ -344,7 +346,12 @@ export default function BookForm() {
                               className="grid grid-cols-[1rem_1fr]"
                             >
                               <span className="col-start-2">
-                                {item.firstName} {item.lastName} {item.key === "Create" && <span className="text-xs italic ml-1">(created)</span>}
+                                {item.firstName} {item.lastName}{" "}
+                                {item.key === "Create" && (
+                                  <span className="ml-1 text-xs italic">
+                                    (created)
+                                  </span>
+                                )}
                               </span>
                             </ComboboxItem>
                           )
@@ -358,7 +365,6 @@ export default function BookForm() {
             )
           }}
         />
-        <FieldSeparator />
         <Button type="submit">Submit</Button>
       </FieldGroup>
 
