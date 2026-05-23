@@ -40,12 +40,15 @@ import {
   DialogTitle,
 } from "../ui/dialog"
 import { Label } from "../ui/label"
+import useAutocompleteCombobox, { zActionItem } from "./AutocompleteCombobox"
+
+const zCollectionsActionItem = zActionItem(z.object({ name: z.string() }))
 
 const formSchema = z.object({
   isbn: zIsbn,
   title: z.string().min(1, "Title must have at least one character"),
   collections: z
-    .array(zCollection)
+    .array(zCollectionsActionItem)
     .min(1, "Book must belong to at least one collection"),
   authors: z
     .array(zBookAuthorRequest)
@@ -57,7 +60,7 @@ export default function BookForm() {
     defaultValues: {
       isbn: "",
       title: "",
-      collections: [] as z.infer<typeof zCollection>[],
+      collections: [] as z.infer<typeof zCollectionsActionItem>[],
       authors: [] as Array<z.infer<typeof zBookAuthorRequest>>,
     },
     validators: {
@@ -111,7 +114,6 @@ export default function BookForm() {
   }, [authorQuery.data, form.state.values.authors])
 
   const authorsAnchor = useComboboxAnchor()
-  const collectionsAnchor = useComboboxAnchor()
 
   const [authorDialogOpen, setAuthorDialogOpen] = useState(false)
   const [authorDialogFirst, setAuthorDialogFirst] = useState("")
@@ -135,7 +137,15 @@ export default function BookForm() {
         ]
       : authorComboboxItems
 
-  // const collectionsForView = 
+  const collectionsCombobox = useAutocompleteCombobox({
+    name: "Collection",
+    endpoint: "collections",
+    createDataSchema: (r) =>
+      z.object({
+        name: z.string().register(r, { label: "Collection Name" }),
+      }),
+    createDataToLabel: (d) => d.name,
+  })
 
   return (
     <form
@@ -207,29 +217,11 @@ export default function BookForm() {
             return (
               <Field data-invalid={isInvalid}>
                 <FieldLabel>Collections</FieldLabel>
-                <Combobox
-                  multiple
-                  autoHighlight
-                  filter={null}
-                  isItemEqualToValue={(a, b) => {
-                    return false
-                  }}
-                >
-                  <ComboboxChips ref={collectionsAnchor}>
-                    <ComboboxValue>
-                      <ComboboxChipsInput
-                        aria-invalid={isInvalid}
-                        placeholder="Select at least one collection..."
-                      />
-                    </ComboboxValue>
-                  </ComboboxChips>
-                  <ComboboxContent anchor={collectionsAnchor}>
-                    <ComboboxEmpty>
-                      No collections found. Create one?
-                    </ComboboxEmpty>
-                    <ComboboxList></ComboboxList>
-                  </ComboboxContent>
-                </Combobox>
+                <collectionsCombobox.AutocompleteCombobox
+                  values={field.state.value}
+                  handleChange={field.handleChange}
+                  isInvalid={isInvalid}
+                />
                 {isInvalid && <FieldError errors={field.state.meta.errors} />}
               </Field>
             )
