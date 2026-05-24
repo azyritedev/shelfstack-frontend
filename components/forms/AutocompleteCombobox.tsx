@@ -58,23 +58,24 @@ export interface AutocompleteComboboxHookProps<S extends z.ZodObject> {
   createDataToLabel: (data: z.infer<S>) => string
 }
 
-export function zActionItem<S extends z.ZodObject>(zSchema: S) {
-  return z.discriminatedUnion("action", [
-    z.object({
-      action: z.literal("Connect"),
-      id: z.string(),
-      label: z.string(),
-    }),
-    z.object({
-      action: z.literal("Create"),
-      data: zSchema,
-    }),
-  ])
+// note: must take in Shape instead of ZodObject to avoid widening to Record<string, unknown>
+export function zActionItem<Shape extends z.ZodRawShape>(zSchema: z.ZodObject<Shape>) {
+  const connect = z.object({
+    action: z.literal("Connect"),
+    id: z.string(),
+    label: z.string(),
+  })
+
+  const create = zSchema.extend({
+    action: z.literal("Create"),
+  })
+
+  return z.discriminatedUnion("action", [connect, create])
 }
 
 type ZActionItem<S extends z.ZodObject> =
   | { action: "Connect"; id: string; label: string }
-  | { action: "Create"; data: z.infer<S> }
+  | ({ action: "Create" } & z.infer<S>)
 
 // Sentinel value which is returned when the "Create new..." dropdown option is
 // selected by the user
@@ -105,13 +106,13 @@ export default function useAutocompleteCombobox<S extends z.ZodObject>(
   function zItemKeygen(item: ItemForView) {
     if (item.action === "Connect") return item.id
     if (item.action === "Dialog") return item.action // Only one Dialog option shall exist
-    if (item.action === "Create") return props.createDataToLabel(item.data)
+    if (item.action === "Create") return props.createDataToLabel(item)
     return "" // unreachable
   }
   function zItemLabel(item: ItemForView) {
     if (item.action === "Connect") return item.label
     if (item.action === "Dialog") return `Create "${item.creatable}"?`
-    if (item.action === "Create") return props.createDataToLabel(item.data)
+    if (item.action === "Create") return props.createDataToLabel(item)
     return "" // unreachable
   }
 
@@ -294,11 +295,11 @@ export default function useAutocompleteCombobox<S extends z.ZodObject>(
       onSubmit: async ({ value }) => {
         const item = {
           action: "Create" as const,
-          data: value,
+          ...(value as z.infer<S>),
         } as ZActionItem<S>
 
         handleChange([...outerValues, item])
-        onOpenChange?.(false);
+        onOpenChange?.(false)
         dialogForm.reset()
       },
     })
