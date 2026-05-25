@@ -87,3 +87,11 @@ export const zCollection = z.object({
   id: z.string(),
   name: z.string(),
 })
+
+export const zBook = z.object({
+  isbn: zIsbn,
+  title: z.string(),
+  authors: z.array(zAuthor),
+  collections: z.array(zCollection),
+  copies: z.int()
+})
