@@ -9,7 +9,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group"
 import { Barcode } from "lucide-react"
 import { Button } from "../ui/button"
 import useAutocompleteCombobox, { zActionItem } from "./AutocompleteCombobox"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiJsonBody, apiResponse, apiUrl } from "@/lib/api"
 import { toast } from "sonner"
 
@@ -45,6 +45,8 @@ export default function BookForm() {
     },
   })
 
+  const queryClient = useQueryClient()
+
   const bookMutation = useMutation({
     mutationFn: (newBook: z.infer<typeof formSchema>) =>
       fetch(apiUrl("/library/books"), {
@@ -58,6 +60,9 @@ export default function BookForm() {
     onSuccess: () => {
       form.reset()
       toast.success("Created new book successfully")
+    },
+    onSettled: () => {
+      queryClient.refetchQueries({ queryKey: ["books"] })
     },
   })
 
