@@ -13,6 +13,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiJsonBody, apiResponse, apiUrl } from "@/lib/api"
 import { toast } from "sonner"
 
+// TODO: Error handling
 const zCollectionsActionItem = zActionItem(z.object({ name: z.string() }))
 const zAuthorsActionItem = zActionItem(
   z.object({ firstName: z.string(), lastName: z.string() })

@@ -85,6 +85,14 @@ export default function BookList() {
     },
   })
 
+  if (!booksQuery.isLoading && !booksQuery.data?.length) {
+    return (
+      <div className="ml-4">
+        <span className="text-sm italic">Book catalogue is empty</span>
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="mx-12 mb-4">
