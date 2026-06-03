@@ -85,7 +85,11 @@ export default function BookList() {
     },
   })
 
-  if (!booksQuery.isLoading && !booksQuery.data?.length) {
+  if (
+    debouncedSearch === "" &&
+    !booksQuery.isLoading &&
+    !booksQuery.data?.length
+  ) {
     return (
       <div className="ml-4">
         <span className="text-sm italic">Book catalogue is empty</span>
@@ -107,14 +111,22 @@ export default function BookList() {
               className="inline-flex items-center"
               variant="default"
               disabled={booksQuery.isLoading}
+              role="button"
             >
               <SearchIcon /> Search
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
       </div>
+      {!booksQuery.isLoading && !booksQuery.data?.length && !!search.length && (
+        <div className="ml-4">
+          <span className="text-sm italic">
+            No results. Check the spelling of your search terms?
+          </span>
+        </div>
+      )}
       <div className="ml-2 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
-        {(!booksQuery.data?.length ||
+        {(booksQuery.isLoading ||
           debouncedSearch !== search.toLowerCase().trim()) && <BookSkeletons />}
         {debouncedSearch === search.toLowerCase().trim() &&
           booksQuery.data?.map((book) => (

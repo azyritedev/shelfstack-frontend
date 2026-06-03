@@ -93,5 +93,51 @@ export const zBook = z.object({
   title: z.string(),
   authors: z.array(zAuthor),
   collections: z.array(zCollection),
-  copies: z.int()
+  copies: z.int(),
+})
+
+export const zBookCopyStatus = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("LoanedOut"),
+    title: z.string(),
+    dueAt: z.coerce.date(),
+  }),
+  z.object({
+    status: z.literal("NotFound"),
+  }),
+  z.object({
+    status: z.literal("Ok"),
+    title: z.string(),
+  }),
+])
+
+export const zMemberDetailsStatus = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("Suspended"),
+    firstName: z.string(),
+    lastName: z.string(),
+    until: z.coerce.date(),
+  }),
+  z.object({
+    status: z.literal("Ok"),
+    firstName: z.string(),
+    lastName: z.string(),
+  }),
+  z.object({
+    status: z.literal("NotFound")
+  })
+])
+
+export const zBookCopy = z.object({
+  id: z.int(),
+  book: zBook,
+})
+
+export const zLoan = z.object({
+  id: z.string(),
+  bookCopy: zBookCopy,
+  createdAt: z.coerce.date(),
+  dueAt: z.coerce.date(),
+  status: z.enum(["Borrowed", "Returned"]),
+  renewCount: z.int()
 })

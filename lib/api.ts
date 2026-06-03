@@ -1,5 +1,7 @@
 "use client"
 
+import z from "zod"
+
 export function apiUrl(path: string) {
   const apiUrl = new URL(`/api${path}`, process.env.NEXT_PUBLIC_API_BASE_URL)
   // override to CORS proxy during development
@@ -28,6 +30,14 @@ export async function apiResponse<T>(res: Response): Promise<T> {
 
   if (res.ok) return res.body as T
   else throw { res, body: res.body }
+}
+
+// Identical to apiResponse but takes in a schema to validate against (usually for date coercion)
+// Thus it must be called instead of just passed (itself returns a function)
+export function zApiResponse<S extends z.ZodType>(schema: S) {
+  return async function(res: Response) {
+    return schema.parse(await apiResponse(res))
+  }
 }
 
 /**
