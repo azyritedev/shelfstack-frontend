@@ -1,4 +1,5 @@
-import LoanList from "@/components/admin/loans/LoanList"
+import LoanCollapsible from "@/components/admin/loans/LoanCollapsible"
+import LoanTable from "@/components/admin/loans/LoanTable"
 import LoanForm from "@/components/forms/LoanForm"
 import {
   Card,
@@ -17,22 +18,10 @@ export default function LoansPage() {
           Manage and issue loans.
         </p>
       </div>
-      <div className="grid grid-cols-2 border-b">
-        <div className="border-r p-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Issue a new Loan</CardTitle>
-              <CardDescription>
-                Issue a loan to a member of the library
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <LoanForm />
-            </CardContent>
-          </Card>
-        </div>
-        <div>
-          <LoanList/>
+      <div className="grid grid-cols-1 border-b">
+        <LoanCollapsible />
+        <div className="p-4">
+          <LoanTable />
         </div>
       </div>
     </div>

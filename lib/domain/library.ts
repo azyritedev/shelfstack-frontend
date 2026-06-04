@@ -133,11 +133,17 @@ export const zBookCopy = z.object({
   book: zBook,
 })
 
+export const zMember = z.object({
+  firstName: z.string(),
+  lastName: z.string()
+})
+
 export const zLoan = z.object({
   id: z.string(),
   bookCopy: zBookCopy,
   createdAt: z.coerce.date(),
   dueAt: z.coerce.date(),
   status: z.enum(["Borrowed", "Returned"]),
-  renewCount: z.int()
+  renewCount: z.int(),
+  member: zMember
 })

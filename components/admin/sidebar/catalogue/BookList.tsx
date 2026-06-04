@@ -27,6 +27,7 @@ import { apiResponse, apiUrl } from "@/lib/api"
 import { zBook } from "@/lib/domain/library"
 import { useQuery } from "@tanstack/react-query"
 import { BarcodeIcon, CopyIcon, SearchIcon } from "lucide-react"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 import z from "zod"
 
@@ -70,7 +71,8 @@ function BookSkeletons() {
 }
 
 export default function BookList() {
-  const [search, setSearch] = useState("")
+  const query = useSearchParams()
+  const [search, setSearch] = useState(query.get("q") ?? "")
   const debouncedSearch = useDebounce(search, 250).toLowerCase().trim()
 
   const booksQuery = useQuery({

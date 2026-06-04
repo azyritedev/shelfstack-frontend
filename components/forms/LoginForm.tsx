@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { useEffect } from "react"
 import { redirect } from "next/navigation"
 
+// TODO: Error handling
 let formSchema = z.object({
   id: z.string().min(2),
   password: z.string().min(1),
