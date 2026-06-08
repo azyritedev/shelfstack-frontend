@@ -4,24 +4,12 @@ import { apiUrl, zApiResponse } from "@/lib/api"
 import { zLoan } from "@/lib/domain/library"
 import { useQuery } from "@tanstack/react-query"
 import z from "zod"
-import {
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { ColumnDef } from "@tanstack/react-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { BookIcon, UserRoundIcon } from "lucide-react"
 import Link from "next/link"
+import DataTable from "@/components/table/DataTable"
 
 const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
   {
@@ -51,7 +39,7 @@ const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
 
       return (
         <Button variant="link" className="pl-0" asChild>
-          <Link href={`/admin/member/`}>
+          <Link href={`/admin/members/?q=${member.firstName} ${member.lastName}`}>
             <UserRoundIcon />
             {member.firstName} {member.lastName}
           </Link>
@@ -109,69 +97,6 @@ export default function LoanTable() {
   return (
     <div>
       <DataTable data={loanQuery.data} columns={columnDef} />
-    </div>
-  )
-}
-
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
-}
-
-function DataTable<TData, TValue>({
-  columns,
-  data,
-}: DataTableProps<TData, TValue>) {
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  })
-
-  return (
-    <div className="overflow-hidden border">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => {
-                return (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() && "selected"}
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center">
-                No results.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
     </div>
   )
 }

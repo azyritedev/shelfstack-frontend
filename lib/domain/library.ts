@@ -124,8 +124,8 @@ export const zMemberDetailsStatus = z.discriminatedUnion("status", [
     lastName: z.string(),
   }),
   z.object({
-    status: z.literal("NotFound")
-  })
+    status: z.literal("NotFound"),
+  }),
 ])
 
 export const zBookCopy = z.object({
@@ -133,10 +133,27 @@ export const zBookCopy = z.object({
   book: zBook,
 })
 
+export const zMemberRole = z.enum(["Patron", "Librarian", "Administrator"])
+
 export const zMember = z.object({
+  id: z.string(),
   firstName: z.string(),
-  lastName: z.string()
+  lastName: z.string(),
+  role: zMemberRole,
+  createdAt: z.coerce.date(),
 })
+
+export const zMemberStatus = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("Ok"),
+    member: zMember,
+  }),
+  z.object({
+    status: z.literal("Suspended"),
+    member: zMember,
+    until: z.coerce.date(),
+  }),
+])
 
 export const zLoan = z.object({
   id: z.string(),
@@ -145,5 +162,5 @@ export const zLoan = z.object({
   dueAt: z.coerce.date(),
   status: z.enum(["Borrowed", "Returned"]),
   renewCount: z.int(),
-  member: zMember
+  member: zMember,
 })

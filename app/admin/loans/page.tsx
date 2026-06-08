@@ -1,13 +1,5 @@
 import LoanCollapsible from "@/components/admin/loans/LoanCollapsible"
 import LoanTable from "@/components/admin/loans/LoanTable"
-import LoanForm from "@/components/forms/LoanForm"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 
 export default function LoansPage() {
   return (
