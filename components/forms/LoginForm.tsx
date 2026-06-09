@@ -17,10 +17,8 @@ import { useForm } from "@tanstack/react-form"
 import z from "zod"
 import { Member, MemberRole } from "@/lib/domain/auth"
 import { toast } from "sonner"
-import { useEffect } from "react"
-import { redirect } from "next/navigation"
+import { useRouter } from "next/navigation"
 
-// TODO: Error handling
 let formSchema = z.object({
   id: z.string().min(2),
   password: z.string().min(1),
@@ -28,6 +26,7 @@ let formSchema = z.object({
 
 export default function LoginForm() {
   const queryClient = useQueryClient()
+  const router = useRouter()
 
   const loginMutation = useMutation({
     onSettled: () => queryClient.refetchQueries({ queryKey: ["whoami"] }),
@@ -54,32 +53,33 @@ export default function LoginForm() {
     validators: {
       onSubmit: formSchema,
     },
-    onSubmit: async ({ value }) => {
-      await toast
-        .promise(loginMutation.mutateAsync(value), {
-          loading: "Logging in...",
-          error: "Please try again",
-        })
-        .unwrap()
+    onSubmit: ({ value }) => {
+      const toastId = toast.loading("Logging in...")
+      loginMutation.mutate(value, {
+        onError: () => {
+          toast.error("Incorrect username or password", {
+            id: toastId,
+            description: "Please try again.",
+          })
+          form.setFieldValue("password", "")
+        },
+        onSuccess: async (data: any) => {
+          toast.success(`Logged in as ${data.firstName}!`, { id: toastId })
+          console.log(await data)
+          // setTimeout(() => {
+            // delay to avoid firefox popup
+            switch (data.role) {
+              case MemberRole.Librarian:
+              case MemberRole.Administrator:
+                router.replace("/admin")
+
+              default:
+                router.replace("/me")
+            }
+        },
+      })
     },
   })
-
-  // Has side-effect of redirecting users away from login if they are already
-  // auth'd
-  useEffect(() => {
-    if (whoamiQuery.status !== "success") return
-    toast.success(`Logged in as ${whoamiQuery.data.firstName}!`)
-    setTimeout(() => { // delay to avoid firefox popup
-      switch (whoamiQuery.data.role) {
-        case MemberRole.Librarian:
-        case MemberRole.Administrator:
-          redirect("/admin")
-
-        default:
-          redirect("/me")
-      }
-    }, 500)
-  }, [whoamiQuery.status])
 
   return (
     <form

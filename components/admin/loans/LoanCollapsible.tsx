@@ -23,7 +23,7 @@ export default function LoanCollapsible() {
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
       <div className="border-b p-2">
         <CollapsibleTrigger asChild className="w-full">
-          <Button variant="ghost" size="lg" className="w-full">{isOpen ? "Close" : "Open"} Loan Form</Button>
+          <Button variant="outline" size="lg" className="w-full">{isOpen ? "Close" : "Open"} Loan Form</Button>
         </CollapsibleTrigger>
       </div>
       <CollapsibleContent>

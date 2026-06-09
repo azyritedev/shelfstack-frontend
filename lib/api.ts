@@ -6,7 +6,7 @@ export function apiUrl(path: string) {
   const apiUrl = new URL(`/api${path}`, process.env.NEXT_PUBLIC_API_BASE_URL)
   // override to CORS proxy during development
   if (process.env.NODE_ENV === "development") {
-    return new URL(`/api/?url=${apiUrl}`, "http://localhost:3000")
+    return new URL(`/api/?url=${apiUrl}`, "http://10.212.21.176:3000")
   }
   return apiUrl
 }
