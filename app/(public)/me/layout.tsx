@@ -49,7 +49,7 @@ export default function MeLayout({ children }: React.PropsWithChildren) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center border-b bg-sidebar p-8 px-12">
+      <div className="flex flex-col md:flex-row gap-8 md:gap-4 md:items-center border-b bg-sidebar p-8 px-12">
         <div className="flex-1">
           <span className="text-lg leading-tight font-bold">Good {tod},</span>
           <br />

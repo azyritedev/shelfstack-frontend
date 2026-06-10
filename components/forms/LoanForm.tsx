@@ -89,17 +89,17 @@ export default function LoanForm() {
   const bookCopyQuery = useQuery({
     queryKey: ["bookcopy", debouncedBookCopyId],
     queryFn: () =>
-      fetch(apiUrl(`/library/books/copy/${debouncedBookCopyId}`)).then(
-        zApiResponse(zBookCopyStatus)
-      ),
+      fetch(apiUrl(`/library/books/copy/${debouncedBookCopyId}`), {
+        credentials: "include",
+      }).then(zApiResponse(zBookCopyStatus)),
     enabled: debouncedBookCopyId !== 0,
   })
   const userQuery = useQuery({
     queryKey: ["user", debouncedUserId],
     queryFn: () =>
-      fetch(apiUrl(`/members/${debouncedUserId}`)).then(
-        zApiResponse(zMemberDetailsStatus)
-      ),
+      fetch(apiUrl(`/members/${debouncedUserId}`), {
+        credentials: "include",
+      }).then(zApiResponse(zMemberDetailsStatus)),
     enabled: !!debouncedUserId,
   })
 

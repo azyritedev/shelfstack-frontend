@@ -6,7 +6,10 @@ export function apiUrl(path: string) {
   const apiUrl = new URL(`/api${path}`, process.env.NEXT_PUBLIC_API_BASE_URL)
   // override to CORS proxy during development
   if (process.env.NODE_ENV === "development") {
-    return new URL(`/api/?url=${apiUrl}`, "http://10.212.21.176:3000")
+    return new URL(
+      `/api/?url=${apiUrl}`,
+      "http://" + (window.location.host ?? "10.212.21.176:3000")
+    )
   }
   return apiUrl
 }
@@ -35,13 +38,13 @@ export async function apiResponse<T>(res: Response): Promise<T> {
 // Identical to apiResponse but takes in a schema to validate against (usually for date coercion)
 // Thus it must be called instead of just passed (itself returns a function)
 export function zApiResponse<S extends z.ZodType>(schema: S) {
-  return async function(res: Response) {
+  return async function (res: Response) {
     return schema.parse(await apiResponse(res))
   }
 }
 
 /**
- * Convert a snake-cased client-side data object to a snake_cased 
+ * Convert a snake-cased client-side data object to a snake_cased
  * object to be sent over the API to the backend
  * @param data Data to be snake_case-ified
  * @returns JSON-stringifed data
@@ -87,12 +90,12 @@ function camelToSnake(str: string) {
 }
 
 /**
- * Deeply convert a camelCase object to snake_case 
+ * Deeply convert a camelCase object to snake_case
  * @param obj Object to convert
  * @returns Converted snake_case keyed object
  */
 export function snakize<T extends {}, O = { [k: string]: unknown }>(obj: T): O {
-    return Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(obj).map(([k, v]) => [
       camelToSnake(k), // camelCase key
       Array.isArray(v)

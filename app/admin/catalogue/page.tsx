@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Suspense } from "react"
 
 export default function CataloguePage() {
   return (
@@ -18,7 +19,9 @@ export default function CataloguePage() {
         </p>
       </div>
       <div className="border-b p-4">
-        <BookList />
+        <Suspense>
+          <BookList />
+        </Suspense>
       </div>
       <div className="grid grid-cols-3 p-6">
         <Card>

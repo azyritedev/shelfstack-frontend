@@ -17,7 +17,9 @@ import { useForm } from "@tanstack/react-form"
 import z from "zod"
 import { Member, MemberRole } from "@/lib/domain/auth"
 import { toast } from "sonner"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import Link from "next/link"
 
 let formSchema = z.object({
   id: z.string().min(2),
@@ -27,6 +29,8 @@ let formSchema = z.object({
 export default function LoginForm() {
   const queryClient = useQueryClient()
   const router = useRouter()
+  const params = useSearchParams()
+  const [shouldRedirect, setShouldRedirect] = useState(false)
 
   const loginMutation = useMutation({
     onSettled: () => queryClient.refetchQueries({ queryKey: ["whoami"] }),
@@ -41,13 +45,16 @@ export default function LoginForm() {
 
   const whoamiQuery = useQuery({
     queryKey: ["whoami"],
-    queryFn: () => fetch(apiUrl("/auth/whoami")).then(apiResponse<Member>),
+    queryFn: () =>
+      fetch(apiUrl("/auth/whoami"), { credentials: "include" }).then(
+        apiResponse<Member>
+      ),
     retry: loginMutation.status === "success",
   })
 
   const form = useForm({
     defaultValues: {
-      id: "",
+      id: params.get("q") ?? "",
       password: "",
     },
     validators: {
@@ -63,23 +70,28 @@ export default function LoginForm() {
           })
           form.setFieldValue("password", "")
         },
-        onSuccess: async (data: any) => {
-          toast.success(`Logged in as ${data.firstName}!`, { id: toastId })
-          console.log(await data)
-          // setTimeout(() => {
-            // delay to avoid firefox popup
-            switch (data.role) {
-              case MemberRole.Librarian:
-              case MemberRole.Administrator:
-                router.replace("/admin")
-
-              default:
-                router.replace("/me")
-            }
+        onSuccess: async () => {
+          toast.dismiss(toastId)
+          setShouldRedirect(true)
         },
       })
     },
   })
+
+  useEffect(() => {
+    if (shouldRedirect && whoamiQuery.data) {
+      switch (whoamiQuery.data.role) {
+        case MemberRole.Librarian:
+        case MemberRole.Administrator:
+          router.replace("/admin")
+          break
+
+        default:
+          router.replace("/me")
+          break
+      }
+    }
+  }, [shouldRedirect, whoamiQuery.data])
 
   return (
     <form
@@ -94,7 +106,11 @@ export default function LoginForm() {
           <div className="flex flex-col items-center gap-1 text-center">
             <h1 className="text-xl font-bold">Login to your library account</h1>
             <p className="text-sm text-balance text-muted-foreground">
-              Enter your library card number below
+              Enter your library card number below to login. No account?{" "}
+              <Link href="/signup" className="underline">
+                Sign up instead
+              </Link>
+              .
             </p>
           </div>
           <form.Field
@@ -113,7 +129,7 @@ export default function LoginForm() {
                     onChange={(e) => field.handleChange(e.target.value)}
                     aria-invalid={isInvalid}
                     type="text"
-                    placeholder="LX..."
+                    placeholder="WX..."
                   />
                   <FieldDescription>
                     You can find your library card number on the back of your

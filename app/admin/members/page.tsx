@@ -1,4 +1,5 @@
 import MemberTable from "@/components/admin/members/MemberTable"
+import { Suspense } from "react"
 
 export default function MembersDirectoryPage() {
   return (
@@ -12,7 +13,8 @@ export default function MembersDirectoryPage() {
       <div className="grid grid-cols-1 border-b">
         <div></div>
         <div className="p-4">
-          <MemberTable />
+          <Suspense>
+          <MemberTable /></Suspense>
         </div>
       </div>
     </div>

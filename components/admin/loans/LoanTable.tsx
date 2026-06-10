@@ -7,9 +7,13 @@ import z from "zod"
 import { ColumnDef } from "@tanstack/react-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { BookIcon, UserRoundIcon } from "lucide-react"
+import { BookIcon, ScanBarcodeIcon, UserRoundIcon } from "lucide-react"
 import Link from "next/link"
 import DataTable from "@/components/table/DataTable"
+import { useState } from "react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Field, FieldContent, FieldTitle } from "@/components/ui/field"
+import { Spinner } from "@/components/ui/spinner"
 
 const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
   {
@@ -21,13 +25,19 @@ const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
     header: "Book",
     cell: ({ row }) => {
       const book = row.original.bookCopy.book
+      const copyId = row.original.bookCopy.id
 
       return (
-        <Button variant="link" className="pl-0" asChild>
-          <Link href={`/admin/catalogue?q=${book.title}`}>
-            <BookIcon /> {book.title}
-          </Link>
-        </Button>
+        <div>
+          <Button variant="link" className="pl-0" asChild>
+            <Link href={`/admin/catalogue?q=${book.title}`}>
+              <BookIcon /> {book.title}
+            </Link>
+          </Button>
+          <p className="font-mono text-xs leading-tight text-muted-foreground">
+            Book Barcode <ScanBarcodeIcon className="inline size-4" /> {copyId}
+          </p>
+        </div>
       )
     },
   },
@@ -39,7 +49,9 @@ const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
 
       return (
         <Button variant="link" className="pl-0" asChild>
-          <Link href={`/admin/members/?q=${member.firstName} ${member.lastName}`}>
+          <Link
+            href={`/admin/members/?q=${member.firstName} ${member.lastName}`}
+          >
             <UserRoundIcon />
             {member.firstName} {member.lastName}
           </Link>
@@ -69,7 +81,10 @@ const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
       return (
         <Badge
           variant={
-            date.getTime() < new Date().getTime() ? "destructive" : "secondary"
+            date.getTime() < new Date().getTime() &&
+            row.getValue("status") === "Borrowed"
+              ? "destructive"
+              : "secondary"
           }
         >
           {date.toLocaleString()}
@@ -84,19 +99,60 @@ const columnDef: ColumnDef<z.infer<typeof zLoan>>[] = [
 ]
 
 export default function LoanTable() {
+  const [showReturned, setShowReturned] = useState(false)
+
   const loanQuery = useQuery({
-    queryKey: ["loans"],
+    queryKey: ["loans", showReturned],
     queryFn: () =>
-      fetch(apiUrl("/library/loans")).then(zApiResponse(z.array(zLoan))),
+      fetch(apiUrl(`/library/loans${showReturned ? "?returned=true" : ""}`), {
+        credentials: "include",
+      }).then(zApiResponse(z.array(zLoan))),
   })
 
   if (!loanQuery.data || loanQuery.isLoading) {
-    return <div>Loading...</div>
+    return (
+      <div>
+        {" "}
+        <div className="mb-3">
+          <Field orientation="horizontal">
+            <Checkbox
+              id="show-checked"
+              checked={showReturned}
+              onCheckedChange={(v) =>
+                setShowReturned(v === "indeterminate" ? false : v)
+              }
+            />
+            <FieldContent>
+              <FieldTitle>Show returned loans</FieldTitle>
+            </FieldContent>
+          </Field>
+        </div>
+        <div className="flex items-center gap-2 border p-4 text-sm">
+          <Spinner /> <span>Loading...</span>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div>
-      <DataTable data={loanQuery.data} columns={columnDef} />
+      <div className="mb-3">
+        <Field orientation="horizontal">
+          <Checkbox
+            id="show-checked"
+            checked={showReturned}
+            onCheckedChange={(v) =>
+              setShowReturned(v === "indeterminate" ? false : v)
+            }
+          />
+          <FieldContent>
+            <FieldTitle>Show returned loans</FieldTitle>
+          </FieldContent>
+        </Field>
+      </div>
+      <div>
+        <DataTable data={loanQuery.data} columns={columnDef} />
+      </div>
     </div>
   )
 }

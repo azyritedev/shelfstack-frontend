@@ -2,7 +2,6 @@ import ManagementText from "@/components/admin/ManagementText"
 import { PanelLeftIcon } from "lucide-react"
 
 export default function AdminHomePage() {
-
   return (
     <div className="flex w-full flex-col">
       <div className="border-b p-6 lg:px-8">

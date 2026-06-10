@@ -43,11 +43,6 @@ const LIBRARY_MANAGEMENT_LINKS: NavLink[] = [
     href: "/admin/loans",
     icon: BookUp2,
   },
-  {
-    title: "Reserves",
-    href: "/admin/reserves",
-    icon: BookMarked,
-  },
 ]
 
 const CATALOGUE_MANAGEMENT_LINKS: NavLink[] = [
@@ -56,16 +51,6 @@ const CATALOGUE_MANAGEMENT_LINKS: NavLink[] = [
     href: "/admin/catalogue",
     icon: BookCopy,
   },
-  {
-    title: "Collections",
-    href: "/admin/collections",
-    icon: LibraryBig,
-  },
-  {
-    title: "Authors",
-    href: "/admin/authors",
-    icon: BookUser,
-  },
 ]
 
 const MEMBER_MANAGEMENT_LINKS: NavLink[] = [
@@ -73,11 +58,6 @@ const MEMBER_MANAGEMENT_LINKS: NavLink[] = [
     title: "Directory",
     href: "/admin/members",
     icon: UsersRound,
-  },
-  {
-    title: "Suspensions",
-    href: "/admin/suspensions",
-    icon: UserRoundX,
   },
 ]
 

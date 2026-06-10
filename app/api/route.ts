@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest } from "next/server"
 
 function handle(method: string) {
   return async function (req: NextRequest) {
     if (process.env.NODE_ENV !== "development") {
-      return Response.json({ error: "development-only api " })
+      return Response.json({ error: "development-only api" })
     } // avoid open proxy
     const url = req.nextUrl.searchParams.get("url")
     const response = await fetch(
@@ -22,3 +22,4 @@ function handle(method: string) {
 
 export const GET = handle("GET")
 export const POST = handle("POST")
+export const PATCH = handle("PATCH")

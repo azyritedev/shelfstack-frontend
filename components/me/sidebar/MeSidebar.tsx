@@ -53,11 +53,6 @@ export const ME_SIDEBAR_LINKS: SidebarGroupDefinition[] = [
         href: "/me/loans",
         icon: BookUp2,
       },
-      {
-        title: "My Reserves",
-        href: "/me/reserves",
-        icon: BookMarked,
-      },
     ],
   },
   {

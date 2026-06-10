@@ -21,10 +21,6 @@ export default function Page() {
           </div>
         </div>
       </div>
-      {/* <div className="flex justify-center bg-sidebar px-32 py-8 text-lg"></div> */}
-      <div className="px-16 py-8">
-        <h2 className="text-2xl font-bold">New Arrivals</h2>
-      </div>
     </div>
   )
 }

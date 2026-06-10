@@ -59,7 +59,9 @@ export interface AutocompleteComboboxHookProps<S extends z.ZodObject> {
 }
 
 // note: must take in Shape instead of ZodObject to avoid widening to Record<string, unknown>
-export function zActionItem<Shape extends z.ZodRawShape>(zSchema: z.ZodObject<Shape>) {
+export function zActionItem<Shape extends z.ZodRawShape>(
+  zSchema: z.ZodObject<Shape>
+) {
   const connect = z.object({
     action: z.literal("Connect"),
     id: z.string(),
@@ -135,7 +137,8 @@ export default function useAutocompleteCombobox<S extends z.ZodObject>(
           search: debouncedSearch,
         }).toString()
         const res = await fetch(
-          apiUrl(`/autocomplete/${props.endpoint}?${queryString}`)
+          apiUrl(`/autocomplete/${props.endpoint}?${queryString}`),
+          { credentials: "include" }
         )
         return apiResponse<AutocompleteResponse[]>(res)
       },

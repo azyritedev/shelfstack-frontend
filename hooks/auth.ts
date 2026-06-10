@@ -30,11 +30,14 @@ export function useAuth() {
   const queryClient = useQueryClient()
   const router = useRouter()
 
-  const [calledLoggedOut, setCalledLoggedOut] = useState(false);
+  const [calledLoggedOut, setCalledLoggedOut] = useState(false)
 
   const whoamiQuery = useQuery({
     queryKey: ["whoami"],
-    queryFn: () => fetch(apiUrl("/auth/whoami")).then(apiResponse<Member>),
+    queryFn: () =>
+      fetch(apiUrl("/auth/whoami"), { credentials: "include" }).then(
+        apiResponse<Member>
+      ),
     retry: (failureCount: number, error: ApiError) => {
       if (failureCount >= 3 || error.res.status === 401) return false
       return true
@@ -43,13 +46,13 @@ export function useAuth() {
 
   useEffect(() => {
     if (calledLoggedOut) {
-        toast.dismiss()
-        router.replace("/login")
+      toast.dismiss()
+      router.replace("/login")
     }
   }, [calledLoggedOut, router])
 
   const logOutMutation = useMutation({
-    mutationFn: () => fetch(apiUrl("/auth/logout")),
+    mutationFn: () => fetch(apiUrl("/auth/logout"), { credentials: "include" }),
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["whoami"] })
       setCalledLoggedOut(true)

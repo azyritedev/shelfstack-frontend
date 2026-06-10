@@ -164,3 +164,11 @@ export const zLoan = z.object({
   renewCount: z.int(),
   member: zMember,
 })
+
+export const zBookCount = z.object({
+  count: z.int()
+})
+
+export const zSignup = z.object({
+  id: z.string()
+})
